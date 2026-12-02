@@ -18,3 +18,7 @@ playwright-report/
 test-results/
 # os
 .DS_Store
+# generated
+apps/web/next-env.d.ts
+apps/web/tsconfig.tsbuildinfo
+*.log

@@ -16,6 +16,7 @@ from app.schemas.social import (
     GroupCreate,
     GroupDetail,
     GroupOut,
+    PersonBrief,
     SuggestionOut,
 )
 from app.services import social
@@ -39,6 +40,11 @@ def create_connection(body: ConnectionCreate, me: Profile = Depends(current_prof
 def update_connection(connection_id: uuid.UUID, body: ConnectionUpdate,
                       me: Profile = Depends(current_profile), db: Session = Depends(get_db)):
     return social.connection_out(db, social.update_connection(db, me, connection_id, body.action), me.id)
+
+
+@router.get("/blocks", response_model=list[PersonBrief])
+def list_blocked(me: Profile = Depends(current_profile), db: Session = Depends(get_db)):
+    return social.list_blocked(db, me)
 
 
 @router.put("/blocks/{profile_id}", status_code=204)

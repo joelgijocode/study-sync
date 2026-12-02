@@ -43,6 +43,7 @@ def test_block_hides_and_cancels(make_student):
     a, b = onboard(make_student, "Amy"), onboard(make_student, "Bo")
     conn = a.post("/connections", {"addressee_id": str(b.id)}).json()
     assert b.put(f"/blocks/{a.id}").status_code == 204
+    assert [p["display_name"] for p in b.get("/blocks").json()] == ["Amy"]
     assert a.get("/matches").json()["items"] == []
     assert a.get(f"/matches/{b.id}").status_code == 404
     assert a.post("/connections", {"addressee_id": str(b.id)}).status_code == 404
@@ -100,6 +101,6 @@ def test_suggestions_rank_by_group_fit_and_are_member_only(make_student):
     sugg = m1.get(f"/groups/{g['id']}/suggestions").json()
     assert [s["profile"]["display_name"] for s in sugg] == ["Helper", "Busy"]
     assert sugg[0]["quality_gain"] > sugg[1]["quality_gain"]
-    assert "shared time slot" in sugg[1]["reason"]
+    assert "only time slot everyone shares" in sugg[1]["reason"]
     assert helper.get(f"/groups/{g['id']}/suggestions").status_code == 404
     assert busy.get(f"/groups/{g['id']}/suggestions").status_code == 404

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from studysync_matching import GroupEvaluator, score_pair, suggest_members
 from studysync_matching.schedule import format_hours, total_minutes
 
-from app.core.errors import AppError, bad_request, conflict, forbidden, not_found
+from app.core.errors import bad_request, conflict, forbidden, not_found
 from app.models import Block, Connection, Course, GroupMember, Profile, StudyGroup
 from app.schemas.common import CourseBrief, Slot
 from app.schemas.social import (
@@ -116,6 +116,12 @@ def block(db: Session, me: Profile, other_id: uuid.UUID) -> None:
                 and_(Connection.requester_id == other_id, Connection.addressee_id == me.id)))):
         c.status, c.responded_at = "cancelled", datetime.now(UTC)
     db.commit()
+
+
+def list_blocked(db: Session, me: Profile) -> list[PersonBrief]:
+    rows = db.scalars(select(Profile).join(Block, Block.blocked_id == Profile.id)
+                      .where(Block.blocker_id == me.id).order_by(Block.created_at.desc()))
+    return [_brief(p) for p in rows]
 
 
 def unblock(db: Session, me: Profile, other_id: uuid.UUID) -> None:
@@ -276,14 +282,17 @@ def group_suggestions(db: Session, me: Profile, group_id: uuid.UUID, limit: int 
     out = []
     for cid, gain, q in ranked:
         reasons = []
-        if q.violations:
-            reasons.append("would leave the group without a shared time slot")
-        else:
+        lost_window = "no_shared_window" in q.violations and "no_shared_window" not in before.violations
+        if lost_window:
+            reasons.append("would remove the only time slot everyone shares")
+        elif q.common_blocks:
             reasons.append(f"keeps {format_hours(total_minutes(q.common_blocks))} a week free for everyone")
         if q.coverage > before.coverage:
             reasons.append("adds strength in topics the group is missing")
         if q.c_mean >= before.c_mean:
             reasons.append("raises average compatibility")
+        elif not reasons:
+            reasons.append("lowers average compatibility slightly")
         out.append(SuggestionOut(
             profile=_brief(by_id[cid]), quality_gain=round(gain, 4), new_quality=round(q.quality, 4),
             shared_slots_after=[Slot(weekday=s.weekday, start_min=s.start_min, end_min=s.end_min)
@@ -292,5 +301,3 @@ def group_suggestions(db: Session, me: Profile, group_id: uuid.UUID, limit: int 
         ))
     return out
 
-
-__all__ = ["AppError"]

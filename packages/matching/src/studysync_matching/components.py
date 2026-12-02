@@ -190,7 +190,7 @@ def preferences(a: Student, b: Student) -> ComponentResult:
     size = 1 - abs(a.preferred_group_size - b.preferred_group_size) / 3
     common = sorted(e.label for e in ea & eb)
     if common:
-        text = f"You both like studying in a {_join(common)} setting"
+        text = f"You both enjoy {_join(common)} study sessions"
     elif ea and eb:
         text = "You prefer different study settings"
     else:
