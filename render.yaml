@@ -11,6 +11,8 @@ services:
     envVars:
       - key: APP_ENV
         value: production
+      - key: SEED_DEMO_STUDENTS
+        value: "80"
       - key: DATABASE_URL
         sync: false
       - key: SUPABASE_URL

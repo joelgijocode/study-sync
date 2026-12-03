@@ -16,4 +16,5 @@ USER appuser
 ENV APP_ENV=production PORT=8000
 EXPOSE 8000
 # Apply migrations and reference data on each deploy, then serve.
-CMD ["sh", "-c", "alembic upgrade head && python -m scripts.seed && uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers"]
+# SEED_DEMO_STUDENTS=80 also adds synthetic demo students (idempotent; skips ones that exist).
+CMD ["sh", "-c", "alembic upgrade head && python -m scripts.seed --demo ${SEED_DEMO_STUDENTS:-0} && uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers"]

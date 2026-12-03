@@ -1,7 +1,10 @@
 # Project status
 
-**Current phase:** 7, Release 1 built and tested locally; deployment waiting on owner accounts
-**Deployment:** not deployed
+**Current phase:** 7, Release 1 deployed; verifying production journeys
+**Deployment:** live
+- Web: https://study-sync-sigma-five.vercel.app (Vercel)
+- API: https://studysync-api-1u1p.onrender.com (Render, free plan; first request after idle is slow)
+- Database and auth: Supabase (ECC JWT signing keys, Data API off)
 
 ## Completed and tested
 - Matching engine (`packages/matching`): six components, hard filters, ranking, grounded explanations, private reliability, group quality + optimizer + baseline, synthetic UW data, benchmark. 51 tests.
@@ -11,7 +14,7 @@
 - CI workflow, Dockerfile, Render blueprint, deployment guide, README with screenshots.
 
 ## Remaining
-- Release 1: deploy and verify the live app (needs the accounts below); run CI on GitHub for the first time.
+- Release 1: verify sign-up and onboarding on the live app; confirm CI passes on GitHub.
 - Release 2: sessions, attendance, tasks, deadlines, notes, analytics, realtime, advanced group optimization (auto-grouping endpoint), feedback-tuned weights, more universities.
 
 ## Known limitations
@@ -21,7 +24,5 @@
 - Benchmark planted pairs are strongly constructed.
 
 ## Owner action required
-1. Create a GitHub repo (empty) and tell me its name, so the code can be pushed.
-2. Supabase project: send the Project URL and anon key (not the service-role key).
-3. Render and Vercel accounts connected to GitHub (steps in docs/DEPLOYMENT.md).
-4. Optional: an OpenAI API key, entered directly in Render's dashboard.
+- Sign up on the live site and complete onboarding to verify the production journey.
+- Optional: add OPENAI_API_KEY and OPENAI_MODEL in Render to switch from the heuristic extractor to the LLM.
