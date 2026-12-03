@@ -2,9 +2,12 @@
 
 import * as React from "react";
 import { Check, Plus, Search, X } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { ApiError } from "@/lib/api/client";
 import { Badge, Field, Input, NativeSelect, Switch } from "@/components/ui/primitives";
 import { Skeleton } from "@/components/ui/primitives";
-import { useCourses, type Course, type Goal, type Me } from "@/lib/api/hooks";
+import { useAddTopic, useCourses, useCreateCourse, type Course, type Goal, type Me } from "@/lib/api/hooks";
 import { ENV_LABELS, GOAL_LABELS, GROUP_PREF_LABELS, YEAR_LABELS } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -89,7 +92,10 @@ export function CoursesEditor({ value, onChange, max = 8 }: {
               return (
                 <li key={v.course_id} className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium">{c?.code ?? v.course_id}</p>
+                    <p className="flex items-center gap-1.5 text-sm font-medium">
+                      {c?.code ?? v.course_id}
+                      {c && !c.is_verified && <Badge>Added by students</Badge>}
+                    </p>
                     <p className="truncate text-xs text-fg-subtle">{c?.title}</p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -117,7 +123,7 @@ export function CoursesEditor({ value, onChange, max = 8 }: {
           {isLoading ? (
             <div className="space-y-2 p-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-9" />)}</div>
           ) : results.length === 0 ? (
-            <p className="px-3 py-4 text-sm text-fg-subtle">No matching courses in the UW catalog yet.</p>
+            <p className="px-3 py-4 text-sm text-fg-subtle">No matching courses in the catalog yet.</p>
           ) : (
             <ul className="divide-y divide-border">
               {results.map((c) => (
@@ -127,6 +133,7 @@ export function CoursesEditor({ value, onChange, max = 8 }: {
                     className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50">
                     <span className="w-20 shrink-0 text-sm font-medium">{c.code}</span>
                     <span className="flex-1 truncate text-sm text-fg-muted">{c.title}</span>
+                    {!c.is_verified && <Badge>Added by students</Badge>}
                     <Plus className="size-4 text-fg-subtle" />
                   </button>
                 </li>
@@ -134,8 +141,94 @@ export function CoursesEditor({ value, onChange, max = 8 }: {
             </ul>
           )}
         </div>
+        {value.length < max && (
+          <AddCourse
+            initialCode={q}
+            onAdded={(id) => {
+              if (!value.some((v) => v.course_id === id)) onChange([...value, { course_id: id, goal: "solid" }]);
+              setQ("");
+            }}
+          />
+        )}
       </div>
     </div>
+  );
+}
+
+/** "Can't find your course?" — adds a course to the shared catalog (unverified) and selects it. */
+function AddCourse({ initialCode, onAdded }: { initialCode: string; onAdded: (courseId: string) => void }) {
+  const [open, setOpen] = React.useState(false);
+  const [code, setCode] = React.useState("");
+  const [title, setTitle] = React.useState("");
+  const [topics, setTopics] = React.useState("");
+  const [error, setError] = React.useState<string | null>(null);
+  const create = useCreateCourse();
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => { setCode(initialCode.trim().toUpperCase()); setOpen(true); }}
+        className="mt-2 cursor-pointer text-sm text-fg-subtle hover:text-fg">
+        Can&apos;t find your course? <span className="font-medium text-accent">Add it</span>
+      </button>
+    );
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    try {
+      const c = await create.mutateAsync({
+        code, title: title.trim(),
+        topics: topics.split(/[,\n]/).map((t) => t.trim()).filter(Boolean),
+      });
+      toast.success(`${c.code} added to the catalog`);
+      onAdded(c.id);
+      setOpen(false);
+      setCode(""); setTitle(""); setTopics("");
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "course_exists") {
+        const id = (err.details as { course_id?: string } | undefined)?.course_id;
+        if (id) {
+          toast(`${code.toUpperCase()} is already in the catalog, so we added it for you`);
+          onAdded(id);
+          setOpen(false);
+          return;
+        }
+      }
+      setError(err instanceof ApiError ? err.message : "Couldn't add the course");
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-3 space-y-3 rounded-[var(--radius-card)] border border-border bg-subtle/50 p-3.5">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-medium">Add a course</p>
+        <button type="button" aria-label="Close" onClick={() => setOpen(false)} className="cursor-pointer rounded p-1 text-fg-subtle hover:text-fg">
+          <X className="size-4" />
+        </button>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-[140px_1fr]">
+        <Field label="Code" htmlFor="new-code">
+          <Input id="new-code" required maxLength={16} value={code} placeholder="MATH 394"
+            onChange={(e) => setCode(e.target.value)} />
+        </Field>
+        <Field label="Title" htmlFor="new-title">
+          <Input id="new-title" required minLength={3} maxLength={120} value={title} placeholder="Probability I"
+            onChange={(e) => setTitle(e.target.value)} />
+        </Field>
+      </div>
+      <Field label="Topics" htmlFor="new-topics" hint="Optional, comma-separated. Topics let StudySync find classmates with complementary strengths.">
+        <Input id="new-topics" value={topics} placeholder="Combinatorics, Conditional probability, Random variables"
+          onChange={(e) => setTopics(e.target.value)} />
+      </Field>
+      {error && <p className="text-sm text-danger" role="alert">{error}</p>}
+      <p className="text-xs text-fg-subtle">Added courses are shared with everyone at your university.</p>
+      <div className="flex justify-end">
+        <Button type="submit" size="sm" loading={create.isPending} disabled={code.trim().length < 4 || title.trim().length < 3}>
+          Add course
+        </Button>
+      </div>
+    </form>
   );
 }
 
@@ -254,6 +347,9 @@ export function TopicEditor({ courses, value, onChange }: {
             <p className="text-sm font-medium">{c.code} <span className="font-normal text-fg-subtle">· {c.title}</span></p>
             <Badge>{c.topics.filter((t) => value[t.id]).length}/{c.topics.length} rated</Badge>
           </div>
+          {c.topics.length === 0 && (
+            <p className="px-3.5 py-3 text-sm text-fg-subtle">No topics listed for this course yet.</p>
+          )}
           <ul className="divide-y divide-border">
             {c.topics.map((t) => (
               <li key={t.id} className="flex flex-col gap-2 px-3.5 py-2 sm:flex-row sm:items-center sm:justify-between">
@@ -267,8 +363,30 @@ export function TopicEditor({ courses, value, onChange }: {
               </li>
             ))}
           </ul>
+          {!c.is_verified && <AddTopic courseId={c.id} />}
         </div>
       ))}
     </div>
+  );
+}
+
+function AddTopic({ courseId }: { courseId: string }) {
+  const [name, setName] = React.useState("");
+  const add = useAddTopic();
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await add.mutateAsync({ courseId, name: name.trim() });
+      setName("");
+    } catch (err) {
+      toast.error((err as Error).message);
+    }
+  }
+  return (
+    <form onSubmit={submit} className="flex gap-2 border-t border-border px-3.5 py-2.5">
+      <Input aria-label="New topic" className="h-8" maxLength={60} value={name} placeholder="Add a topic, e.g. Bayes' rule"
+        onChange={(e) => setName(e.target.value)} />
+      <Button type="submit" size="sm" variant="secondary" loading={add.isPending} disabled={name.trim().length < 2}>Add</Button>
+    </form>
   );
 }

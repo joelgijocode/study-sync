@@ -144,7 +144,7 @@ def catalog_rows() -> tuple[list[dict], list[dict]]:
     for code, title, topic_names in COURSES:
         cid = course_id(code)
         courses.append({"id": cid, "university_id": UNIVERSITY["id"], "code": code, "title": title,
-                        "department": code.split()[0]})
+                        "department": code.split()[0], "is_verified": True})
         for pos, name in enumerate(topic_names):
             slug = slugify(name)
             topics.append({"id": f"{cid}:{slug}", "course_id": cid, "slug": slug, "name": name,

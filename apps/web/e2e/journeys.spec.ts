@@ -99,3 +99,41 @@ test("landing page and discover work on mobile @mobile", async ({ page }) => {
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Discover" }).click();
   await expect(page.getByText(/best first/)).toBeVisible();
 });
+
+test("adds a missing course during onboarding and rates its topics", async ({ page }) => {
+  const code = `ZZ ${100 + Math.floor(Math.random() * 899)}`;
+  await page.goto("/sign-up");
+  await page.getByLabel("Email").fill(uniqueEmail("addcourse"));
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.waitForURL("**/onboarding");
+  await page.getByLabel("Name").fill("Course Adder");
+  await page.getByLabel("Year").selectOption("junior");
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await page.getByLabel("Search courses").fill(code);
+  await expect(page.getByText("No matching courses in the catalog yet.")).toBeVisible();
+  await page.getByRole("button", { name: /Can't find your course/ }).click();
+  await expect(page.getByLabel("Code")).toHaveValue(code);
+  await page.getByLabel("Title").fill("Test Topics in Probability");
+  await page.getByLabel("Topics").fill("Bayes rule, Markov chains");
+  await page.getByRole("button", { name: "Add course" }).click();
+  await expect(page.getByText(`${code} added to the catalog`)).toBeVisible();
+  await expect(page.getByText("Added by students").first()).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await page.getByRole("checkbox", { name: "Mon 9am", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Mon 9:30am", exact: true }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Online" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await page.getByRole("button", { name: "Rate topics manually" }).click();
+  await expect(page.getByText("Bayes rule")).toBeVisible();
+  await page.getByLabel("New topic").fill("Random walks");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText("Random walks")).toBeVisible();
+  await page.getByRole("radio", { name: "5: Strong" }).first().click();
+  await page.getByRole("button", { name: /Save 1 rating/ }).click();
+  await page.getByRole("button", { name: "See my matches" }).click();
+  await page.waitForURL("**/dashboard");
+});

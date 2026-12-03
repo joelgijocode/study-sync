@@ -167,3 +167,20 @@ export function useUnblock() {
     },
   });
 }
+
+export function useCreateCourse() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["CourseCreate"]) => unwrap(api.POST("/api/v1/courses", { body })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.courses }),
+  });
+}
+
+export function useAddTopic() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ courseId, name }: { courseId: string; name: string }) =>
+      unwrap(api.POST("/api/v1/courses/{course_id}/topics", { params: { path: { course_id: courseId } }, body: { name } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.courses }),
+  });
+}

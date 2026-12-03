@@ -55,7 +55,11 @@ def clean_tables():
     yield
     ai_service.set_extractor_override(None)
     with get_engine().begin() as conn:
+        # CASCADE also clears courses (student-added courses reference profiles); reseed the catalog after.
         conn.execute(text(f"TRUNCATE {', '.join(USER_TABLES)} CASCADE"))
+    db = _session_factory()()
+    seed_reference_data(db)
+    db.close()
 
 
 @pytest.fixture

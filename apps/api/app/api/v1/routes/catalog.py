@@ -4,10 +4,12 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.api.deps import current_profile
 from app.core.config import get_settings
 from app.db.session import get_db
-from app.models import Course, University
-from app.schemas.common import CourseOut, UniversityOut
+from app.models import Course, Profile, University
+from app.schemas.common import CourseCreate, CourseOut, TopicCreate, UniversityOut
+from app.services import courses as course_service
 
 router = APIRouter(tags=["catalog"])
 
@@ -31,3 +33,16 @@ def courses(
         stmt = stmt.where(or_(Course.code.ilike(like), Course.title.ilike(like),
                               Course.code.ilike(like.replace(" ", ""))))
     return list(db.scalars(stmt))
+
+
+@router.post("/courses", response_model=CourseOut, status_code=201,
+             summary="Add a course that isn't in the catalog")
+def create_course(body: CourseCreate, me: Profile = Depends(current_profile), db: Session = Depends(get_db)):
+    return course_service.create_course(db, me, body.code, body.title, body.topics)
+
+
+@router.post("/courses/{course_id}/topics", response_model=CourseOut, status_code=201,
+             summary="Add a topic to a student-added course you're enrolled in")
+def add_topic(course_id: str, body: TopicCreate, me: Profile = Depends(current_profile),
+              db: Session = Depends(get_db)):
+    return course_service.add_topic(db, me, course_id, body.name)
