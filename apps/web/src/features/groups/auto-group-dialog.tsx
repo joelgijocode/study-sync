@@ -94,7 +94,7 @@ function Proposal({ courseId, onDone }: { courseId: string; onDone: () => void }
       {data.course_groups != null && data.course_groups_workable != null && data.baseline_groups_workable != null && (
         <p className="text-xs text-fg-subtle">
           Across {data.course_code}, StudySync formed {data.course_groups} {data.course_groups === 1 ? "group" : "groups"};{" "}
-          {data.course_groups_workable} of them have a time everyone is free. Grouping each student with their own top
+          {data.course_groups_workable} of them {data.course_groups_workable === 1 ? "has" : "have"} a time everyone is free. Grouping each student with their own top
           matches would give {data.baseline_groups_workable} of {data.baseline_groups}.
         </p>
       )}
