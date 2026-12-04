@@ -8,6 +8,7 @@ import { Avatar, Badge, Card, CardHeader, Skeleton } from "@/components/ui/primi
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { ScorePill } from "@/features/matching/score";
 import { RequestActions } from "@/features/requests/request-actions";
+import { UpcomingSessions } from "@/features/sessions/sessions";
 import { useDashboard, useMe } from "@/lib/api/hooks";
 import { hours, relativeTime } from "@/lib/format";
 
@@ -61,6 +62,7 @@ export default function DashboardPage() {
         </Card>
 
         <div className="space-y-6">
+          <UpcomingSessions />
           <Card>
             <CardHeader title="Study requests" action={data && data.incoming_requests.length > 0 ? <Badge tone="accent">{data.incoming_requests.length} new</Badge> : undefined} />
             {isLoading ? <ListSkeleton rows={2} /> : data!.incoming_requests.length === 0 ? (

@@ -32,7 +32,8 @@ from app.services.reference_data import seed_reference_data  # noqa: E402
 API = "/api/v1"
 SECRET = os.environ["SUPABASE_JWT_SECRET"]
 ISSUER = "https://test-project.supabase.co/auth/v1"
-USER_TABLES = ["blocks", "connections", "group_members", "study_groups", "learning_profile_drafts",
+USER_TABLES = ["notifications", "match_feedback", "session_attendance", "study_sessions",
+               "blocks", "connections", "group_members", "study_groups", "learning_profile_drafts",
                "profile_topics", "availability_slots", "enrollments", "profiles"]
 
 

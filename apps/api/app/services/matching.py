@@ -9,6 +9,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 from studysync_matching import (
     DEFAULT_CONFIG,
+    Attendance,
     Catalog,
     Component,
     Goal,
@@ -69,7 +70,8 @@ def _blocked_map(db: Session, ids: set[uuid.UUID]) -> dict[uuid.UUID, set[str]]:
     return out
 
 
-def to_engine(p: Profile, topic_slugs: dict[str, tuple[str, str]], blocked: set[str]) -> Student:
+def to_engine(p: Profile, topic_slugs: dict[str, tuple[str, str]], blocked: set[str],
+              attendance: tuple[int, int] = (0, 0)) -> Student:
     """Convert a profile row to an engine Student. `topic_slugs` maps topic id -> (course_id, slug)."""
     enrolled = {e.course_id for e in p.enrollments}
     ratings = tuple(
@@ -90,6 +92,7 @@ def to_engine(p: Profile, topic_slugs: dict[str, tuple[str, str]], blocked: set[
         preferred_group_size=p.preferred_group_size,
         discoverable=p.discoverable and p.onboarding_completed_at is not None,
         blocked=frozenset(blocked),
+        attendance=Attendance(attended=attendance[0], scheduled=attendance[1]),
     )
 
 
@@ -102,8 +105,12 @@ def _topic_slug_map(db: Session, profiles: list[Profile]) -> dict[str, tuple[str
 
 def to_engine_many(db: Session, profiles: list[Profile]) -> dict[uuid.UUID, Student]:
     slugs = _topic_slug_map(db, profiles)
-    blocked = _blocked_map(db, {p.id for p in profiles})
-    return {p.id: to_engine(p, slugs, blocked.get(p.id, set())) for p in profiles}
+    from .sessions import attendance_counts  # local import avoids a cycle
+
+    ids = {p.id for p in profiles}
+    blocked = _blocked_map(db, ids)
+    att = attendance_counts(db, ids)
+    return {p.id: to_engine(p, slugs, blocked.get(p.id, set()), att.get(p.id, (0, 0))) for p in profiles}
 
 
 def classmates(db: Session, viewer: Profile, course_ids: set[str] | None = None) -> list[Profile]:

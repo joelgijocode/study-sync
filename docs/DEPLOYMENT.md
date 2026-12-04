@@ -7,7 +7,7 @@ Three hosted services, all with free tiers: **Supabase** (Postgres + Auth), **Re
 1. Create a project at supabase.com. Note the **Project URL** and the **anon public key** (Project Settings → API).
 2. Database connection string: use the **Session pooler** URI (works over IPv4 from Render). Replace `[YOUR-PASSWORD]`.
 3. JWT: new projects sign tokens with asymmetric keys and the API verifies them through JWKS using `SUPABASE_URL`. If the project still uses the legacy shared secret, also copy the **JWT secret** into `SUPABASE_JWT_SECRET`.
-4. Authentication → URL Configuration: set the Site URL to your Vercel URL and add `https://<your-vercel-domain>/onboarding` as a redirect URL.
+4. Authentication → URL Configuration: set the Site URL to your Vercel URL and add `https://<your-vercel-domain>/onboarding` and `https://<your-vercel-domain>/reset-password` as redirect URLs.
 
 ## 2. Render (API)
 
@@ -18,10 +18,11 @@ Three hosted services, all with free tiers: **Supabase** (Postgres + Auth), **Re
    - `SUPABASE_JWT_SECRET`: only for legacy-secret projects
    - `CORS_ORIGINS`: `["https://<your-vercel-domain>"]`
    - `OPENAI_API_KEY`, `OPENAI_MODEL`: optional; without them the heuristic extractor is used
+   - `SUPABASE_SERVICE_ROLE_KEY`: optional; lets "Delete account" also remove the Supabase sign-in record. Server-only, never in Vercel.
 3. Each deploy runs `alembic upgrade head` and seeds the catalog. To add demo students once: Render Shell → `python -m scripts.seed --demo 80`.
 4. Check `https://<api>.onrender.com/health`.
 
-The free plan sleeps after inactivity; the first request after a while takes longer.
+The free plan sleeps after 15 minutes idle. `.github/workflows/keep-warm.yml` pings `/health` and a database-backed endpoint every 10 minutes, which also keeps Supabase from pausing. Set a repository variable `API_URL` to point it elsewhere.
 
 ## 3. Vercel (web)
 

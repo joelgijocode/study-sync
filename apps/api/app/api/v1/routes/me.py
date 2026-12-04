@@ -12,7 +12,7 @@ from app.models import Profile
 from app.schemas.ai import DraftConfirm, DraftCreate, DraftOut
 from app.schemas.common import Slot
 from app.schemas.profile import EnrollmentIn, MeOut, ProfileUpdate, TopicRatingIn
-from app.services import profiles
+from app.services import account, profiles
 
 router = APIRouter(prefix="/me", tags=["me"])
 
@@ -20,6 +20,11 @@ router = APIRouter(prefix="/me", tags=["me"])
 @router.get("", response_model=MeOut)
 def get_me(me: Profile = Depends(current_profile), db: Session = Depends(get_db)) -> MeOut:
     return profiles.me_out(db, me)
+
+
+@router.delete("", summary="Permanently delete my account and data")
+def delete_me(me: Profile = Depends(current_profile), db: Session = Depends(get_db)) -> dict[str, bool]:
+    return account.delete_account(db, me)
 
 
 @router.patch("/profile", response_model=MeOut)

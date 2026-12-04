@@ -184,3 +184,74 @@ export function useAddTopic() {
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.courses }),
   });
 }
+
+// ---- Notifications ----
+export type Notification = Schemas["NotificationOut"];
+
+export function useNotifications(enabled = true) {
+  return useQuery({
+    queryKey: ["notifications"],
+    queryFn: () => unwrap(api.GET("/api/v1/notifications")),
+    enabled,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+  });
+}
+
+export function useMarkNotificationsRead() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ids?: string[]) => unwrap(api.POST("/api/v1/notifications/read", { body: { ids: ids ?? null } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
+  });
+}
+
+// ---- Study sessions ----
+export type StudySession = Schemas["SessionOut"];
+
+export function useGroupSessions(groupId: string, enabled = true) {
+  return useQuery({
+    queryKey: ["sessions", "group", groupId],
+    queryFn: () => unwrap(api.GET("/api/v1/groups/{group_id}/sessions", { params: { path: { group_id: groupId } } })),
+    enabled,
+  });
+}
+
+export function useUpcomingSessions() {
+  return useQuery({
+    queryKey: ["sessions", "upcoming"],
+    queryFn: () => unwrap(api.GET("/api/v1/sessions/upcoming")),
+  });
+}
+
+function useSessionMutation<TVars, TOut>(fn: (vars: TVars) => Promise<TOut>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["sessions"] });
+      qc.invalidateQueries({ queryKey: keys.dashboard });
+    },
+  });
+}
+
+export const useCreateSession = () =>
+  useSessionMutation(({ groupId, body }: { groupId: string; body: Schemas["SessionCreate"] }) =>
+    unwrap(api.POST("/api/v1/groups/{group_id}/sessions", { params: { path: { group_id: groupId } }, body })));
+export const useUpdateSession = () =>
+  useSessionMutation(({ id, body }: { id: string; body: Schemas["SessionUpdate"] }) =>
+    unwrap(api.PATCH("/api/v1/sessions/{session_id}", { params: { path: { session_id: id } }, body })));
+export const useRsvp = () =>
+  useSessionMutation(({ id, status }: { id: string; status: Schemas["RsvpIn"]["status"] }) =>
+    unwrap(api.PUT("/api/v1/sessions/{session_id}/rsvp", { params: { path: { session_id: id } }, body: { status } })));
+export const useCheckIn = () =>
+  useSessionMutation((id: string) =>
+    unwrap(api.POST("/api/v1/sessions/{session_id}/check-in", { params: { path: { session_id: id } } })));
+export const useSessionFeedback = () =>
+  useSessionMutation(({ id, items }: { id: string; items: Schemas["FeedbackIn"][] }) =>
+    unwrap(api.POST("/api/v1/sessions/{session_id}/feedback", { params: { path: { session_id: id } }, body: { items } })));
+
+// ---- Account ----
+export function useDeleteAccount() {
+  return useMutation({ mutationFn: () => unwrap(api.DELETE("/api/v1/me")) });
+}

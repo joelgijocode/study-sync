@@ -84,6 +84,18 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
               <Button type="submit" className="w-full" loading={pending} disabled={!email}>
                 {mode === "sign-in" ? "Sign in" : "Create account"}
               </Button>
+              {mode === "sign-in" && !dev && (
+                <p className="text-center text-sm">
+                  <Link href="/forgot-password" className="text-fg-muted hover:text-fg hover:underline">Forgot password?</Link>
+                </p>
+              )}
+              {mode === "sign-up" && (
+                <p className="text-center text-xs text-fg-subtle">
+                  By creating an account you agree to the{" "}
+                  <Link href="/terms" className="underline hover:text-fg">Terms</Link> and{" "}
+                  <Link href="/privacy" className="underline hover:text-fg">Privacy Policy</Link>.
+                </p>
+              )}
             </form>
           </>
         )}

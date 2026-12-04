@@ -6,13 +6,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
-import { Avatar, Card, CardHeader, Field, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from "@/components/ui/primitives";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Avatar, Card, CardHeader, Field, Input, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from "@/components/ui/primitives";
 import { AvailabilityGrid } from "@/features/profile/availability-grid";
 import { BasicsForm, CoursesEditor, PreferencesForm, type Basics, type CourseChoice, type Preferences } from "@/features/profile/editors";
 import { LearningProfileEditor } from "@/features/profile/learning-profile";
 import { useAuth } from "@/lib/auth";
 import {
-  useBlocked, useMe, useSetAvailability, useSetCourses, useUnblock, useUpdateProfile, type Me,
+  useBlocked, useDeleteAccount, useMe, useSetAvailability, useSetCourses, useUnblock, useUpdateProfile, type Me,
 } from "@/lib/api/hooks";
 import type { Slot } from "@/lib/format";
 
@@ -153,6 +154,7 @@ function AccountTab({ me }: { me: Me }) {
   const router = useRouter();
   const qc = useQueryClient();
   return (
+    <div className="space-y-6">
     <Card>
       <CardHeader title="Account" />
       <dl className="space-y-3 p-5 text-sm">
@@ -162,6 +164,50 @@ function AccountTab({ me }: { me: Me }) {
       </dl>
       <div className="flex justify-end border-t border-border px-5 py-3">
         <Button variant="secondary" onClick={() => signOut().then(() => { qc.clear(); router.replace("/"); })}>Sign out</Button>
+      </div>
+    </Card>
+    <DeleteAccountCard />
+    </div>
+  );
+}
+
+function DeleteAccountCard() {
+  const { signOut } = useAuth();
+  const router = useRouter();
+  const qc = useQueryClient();
+  const del = useDeleteAccount();
+  const [open, setOpen] = React.useState(false);
+  const [typed, setTyped] = React.useState("");
+
+  function confirm() {
+    del.mutate(undefined, {
+      onSuccess: async () => {
+        setOpen(false);
+        await signOut();
+        qc.clear();
+        toast.success("Your account and data were deleted.");
+        router.replace("/sign-in");
+      },
+      onError: (e) => toast.error((e as Error).message),
+    });
+  }
+
+  return (
+    <Card className="border-red-200">
+      <CardHeader title="Delete account" description="Permanently removes your profile, courses, availability, requests, notifications and session history. Groups you're in continue without you." />
+      <div className="flex justify-end border-t border-border px-5 py-3">
+        <Dialog open={open} onOpenChange={(o) => { setOpen(o); setTyped(""); }}>
+          <DialogTrigger asChild><Button variant="danger">Delete account</Button></DialogTrigger>
+          <DialogContent title="Delete your account?" description="This can't be undone. Type DELETE to confirm.">
+            <div className="space-y-4">
+              <Input aria-label="Type DELETE to confirm" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="DELETE" autoComplete="off" />
+              <div className="flex justify-end gap-2">
+                <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+                <Button variant="danger" disabled={typed !== "DELETE"} loading={del.isPending} onClick={confirm}>Delete forever</Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </Card>
   );

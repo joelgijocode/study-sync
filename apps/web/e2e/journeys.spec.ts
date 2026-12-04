@@ -137,3 +137,55 @@ test("adds a missing course during onboarding and rates its topics", async ({ pa
   await page.getByRole("button", { name: "See my matches" }).click();
   await page.waitForURL("**/dashboard");
 });
+
+test("schedules a session; groupmates are notified and can RSVP", async ({ page }) => {
+  const owner = await apiStudent("Sam Scheduler");
+  const mate = await apiStudent("Morgan Mate");
+  const group = (await owner.call("POST", "/groups", { course_id: "uw-cse-123", name: "E2E sessions crew", max_size: 4 })) as { id: string };
+  await mate.call("POST", `/groups/${group.id}/join`);
+
+  await signInAs(page, owner.email);
+  await page.waitForURL("**/dashboard");
+  await page.goto(`/groups/${group.id}`);
+  await page.getByRole("button", { name: "Schedule" }).click();
+  await page.getByLabel("Title").fill("Recursion practice");
+  await page.getByLabel("Location").fill("Odegaard 220");
+  await page.getByRole("button", { name: "Schedule", exact: true }).last().click();
+  await expect(page.getByText("Recursion practice")).toBeVisible();
+  await expect(page.getByText("1 going")).toBeVisible();
+
+  const inbox = (await mate.call("GET", "/notifications")) as { unread: number; items: { kind: string; title: string }[] };
+  expect(inbox.items[0]).toMatchObject({ kind: "session_scheduled", title: "Sam Scheduler scheduled “Recursion practice”" });
+  const [s] = (await mate.call("GET", "/sessions/upcoming")) as { id: string }[];
+  await mate.call("PUT", `/sessions/${s.id}/rsvp`, { status: "going" });
+  await page.reload();
+  await expect(page.getByText("2 going")).toBeVisible();
+
+  // The owner's bell shows Morgan joining; marking all read clears the badge.
+  const bell = page.getByRole("button", { name: /Notifications, \d+ unread/ }).first();
+  await bell.click();
+  await expect(page.getByText("Morgan Mate joined E2E sessions crew")).toBeVisible();
+  await page.getByRole("button", { name: "Mark all read" }).click();
+  await expect(page.getByRole("button", { name: "Notifications", exact: true }).first()).toBeVisible();
+});
+
+test("legal pages are linked, and an account can be deleted", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Privacy" }).click();
+  await expect(page.getByRole("heading", { name: "Privacy Policy" })).toBeVisible();
+  await page.goto("/terms");
+  await expect(page.getByRole("heading", { name: "Terms of Use" })).toBeVisible();
+
+  const { email } = await apiStudent("Della Deleter");
+  await signInAs(page, email);
+  await page.waitForURL("**/dashboard");
+  await page.goto("/settings");
+  await page.getByRole("tab", { name: "Account" }).click();
+  await page.getByRole("button", { name: "Delete account" }).click();
+  const confirm = page.getByRole("button", { name: "Delete forever" });
+  await expect(confirm).toBeDisabled();
+  await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+  await confirm.click();
+  await expect(page.getByText("Your account and data were deleted.")).toBeVisible();
+  await page.waitForURL("**/sign-in");
+});

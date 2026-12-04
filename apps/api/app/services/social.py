@@ -27,6 +27,7 @@ from app.schemas.social import (
 )
 
 from .matching import active_config, classmates, load_catalog, to_engine_many
+from .notifications import notify
 from .profiles import get_visible_profile, require_onboarded
 
 
@@ -67,6 +68,9 @@ def create_connection(db: Session, me: Profile, body: ConnectionCreate) -> Conne
                       message=(body.message or "").strip() or None)
     db.add(conn)
     try:
+        db.flush()
+        notify(db, [other.id], "request_received", f"{me.display_name} sent you a study request",
+               conn.message, "/requests")
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -93,6 +97,9 @@ def update_connection(db: Session, me: Profile, conn_id: uuid.UUID, action: str)
         if conn.status != "pending":
             raise conflict("not_pending", "This request was already answered")
         conn.status = "accepted" if action == "accept" else "declined"
+        if action == "accept":
+            notify(db, [conn.requester_id], "request_accepted", f"{me.display_name} accepted your study request",
+                   None, "/requests")
     elif action == "cancel":
         if conn.status == "pending" and is_addressee:
             raise forbidden("Decline the request instead")
@@ -233,7 +240,9 @@ def join_group(db: Session, me: Profile, group_id: uuid.UUID) -> StudyGroup:
         raise conflict("group_full", "This group is full")
     if any(is_blocked_between(db, me.id, m.profile_id) for m in g.members):
         raise forbidden("You can't join this group")
+    others = [m.profile_id for m in g.members]
     g.members.append(GroupMember(profile_id=me.id, role="member"))
+    notify(db, others, "group_joined", f"{me.display_name} joined {g.name}", None, f"/groups/{g.id}")
     db.commit()
     db.refresh(g)
     return g

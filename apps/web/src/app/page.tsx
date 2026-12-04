@@ -173,7 +173,11 @@ export default function Landing() {
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-xs text-fg-subtle sm:flex-row sm:justify-between sm:px-6">
           <span>StudySync. A student portfolio project, not affiliated with the University of Washington.</span>
-          <span>Matching engine v1</span>
+          <span className="flex gap-4">
+            <Link href="/privacy" className="hover:text-fg">Privacy</Link>
+            <Link href="/terms" className="hover:text-fg">Terms</Link>
+            <a href="https://github.com/joelgijocode/study-sync" className="hover:text-fg">GitHub</a>
+          </span>
         </div>
       </footer>
     </div>

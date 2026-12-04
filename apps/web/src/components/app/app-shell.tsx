@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Compass, Inbox, LayoutDashboard, LogOut, Settings, Users } from "lucide-react";
 import { Logo } from "./logo";
+import { NotificationBell } from "./notification-bell";
 import { Avatar, Skeleton } from "@/components/ui/primitives";
 import { useAuth } from "@/lib/auth";
 import { useConnections, useMe } from "@/lib/api/hooks";
@@ -44,8 +45,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-dvh md:pl-60">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border bg-surface md:flex">
-        <div className="flex h-14 items-center px-5">
+        <div className="flex h-14 items-center justify-between pl-5 pr-3">
           <Logo href="/dashboard" />
+          <NotificationBell />
         </div>
         <nav className="flex-1 space-y-0.5 px-3 py-2" aria-label="Main">
           {NAV.map(({ href, label, icon: Icon }) => {
@@ -92,9 +94,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile top bar */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-surface/95 px-4 backdrop-blur md:hidden">
         <Logo href="/dashboard" />
-        <button onClick={handleSignOut} className="cursor-pointer text-sm text-fg-muted" aria-label="Sign out">
-          <LogOut className="size-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          <NotificationBell />
+          <button onClick={handleSignOut} className="cursor-pointer p-1.5 text-sm text-fg-muted" aria-label="Sign out">
+            <LogOut className="size-4" />
+          </button>
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 sm:px-6 md:px-10 md:pb-12 md:pt-8">{children}</main>

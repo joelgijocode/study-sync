@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     supabase_url: str | None = None
     supabase_jwt_secret: str | None = None
     jwt_audience: str = "authenticated"
+    # Optional. Only used server-side to remove the sign-in record when a student deletes their account.
+    supabase_service_role_key: str | None = None
 
     # Local development sign-in, used when no Supabase project is configured. Never in production.
     dev_auth_enabled: bool = False

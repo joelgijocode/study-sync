@@ -16,6 +16,8 @@ interface AuthContextValue {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<SignUpResult>;
   signOut: () => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
 }
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
@@ -127,6 +129,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       setEmail(null);
       setStatus("signed-out");
+    },
+    async requestPasswordReset(addr) {
+      if (AUTH_MODE === "dev") throw new Error("Password reset needs Supabase. Local sign-in has no passwords.");
+      const { error } = await getSupabase().auth.resetPasswordForEmail(addr, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) throw new Error(error.message);
+    },
+    async updatePassword(password) {
+      if (AUTH_MODE === "dev") throw new Error("Password reset needs Supabase. Local sign-in has no passwords.");
+      const { error } = await getSupabase().auth.updateUser({ password });
+      if (error) throw new Error(error.message);
     },
   }), [status, email]);
 

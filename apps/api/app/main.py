@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1.routes import catalog, dashboard, matches, me, social
+from app.api.v1.routes import activity, catalog, dashboard, matches, me, social
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import RequestLogMiddleware, configure_logging
@@ -30,7 +30,7 @@ def create_app() -> FastAPI:
     )
 
     api = APIRouter(prefix="/api/v1")
-    for module in (me, catalog, matches, social, dashboard):
+    for module in (me, catalog, matches, social, activity, dashboard):
         api.include_router(module.router)
     if settings.dev_auth_enabled and settings.app_env != "production":
         api.include_router(dashboard.dev_router)

@@ -9,6 +9,7 @@ import { ConfirmButton } from "@/components/ui/confirm";
 import { Avatar, Badge, Card, CardHeader, Skeleton } from "@/components/ui/primitives";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { ScorePill, SlotChips } from "@/features/matching/score";
+import { GroupSessions } from "@/features/sessions/sessions";
 import { ApiError } from "@/lib/api/client";
 import { useGroup, useJoinGroup, useLeaveGroup, useSuggestions, type GroupDetail } from "@/lib/api/hooks";
 import { YEAR_LABELS } from "@/lib/format";
@@ -67,6 +68,7 @@ export default function GroupPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-6">
+          {g.is_member && <GroupSessions groupId={g.id} sharedSlots={g.quality?.shared_slots ?? []} />}
           <Card>
             <CardHeader title="Members" description={g.is_member ? "Compatibility shown is with you." : "Compatibility shown is with you, if you join."} />
             <ul className="divide-y divide-border">

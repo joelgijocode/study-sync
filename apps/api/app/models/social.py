@@ -53,7 +53,7 @@ class StudyGroup(Base):
     max_size: Mapped[int] = mapped_column(SmallInteger, default=4)
     is_open: Mapped[bool] = mapped_column(Boolean, default=True)
     formation: Mapped[str] = mapped_column(String(12), default="manual")
-    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("profiles.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     members: Mapped[list[GroupMember]] = relationship(
