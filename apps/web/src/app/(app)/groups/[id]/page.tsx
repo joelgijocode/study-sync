@@ -6,10 +6,11 @@ import { AlertTriangle, ArrowLeft, Lock, Sparkles, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm";
-import { Avatar, Badge, Card, CardHeader, Skeleton } from "@/components/ui/primitives";
+import { Avatar, Badge, Card, CardHeader, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/primitives";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { ScorePill, SlotChips } from "@/features/matching/score";
 import { GroupSessions } from "@/features/sessions/sessions";
+import { GroupNotes, GroupTasks } from "@/features/workspace/workspace";
 import { ApiError } from "@/lib/api/client";
 import { useGroup, useJoinGroup, useLeaveGroup, useSuggestions, type GroupDetail } from "@/lib/api/hooks";
 import { YEAR_LABELS } from "@/lib/format";
@@ -68,7 +69,18 @@ export default function GroupPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-6">
-          {g.is_member && <GroupSessions groupId={g.id} sharedSlots={g.quality?.shared_slots ?? []} />}
+          {g.is_member && (
+            <Tabs defaultValue="sessions">
+              <TabsList>
+                <TabsTrigger value="sessions">Sessions</TabsTrigger>
+                <TabsTrigger value="tasks">Tasks</TabsTrigger>
+                <TabsTrigger value="notes">Notes</TabsTrigger>
+              </TabsList>
+              <TabsContent value="sessions" className="mt-4"><GroupSessions groupId={g.id} sharedSlots={g.quality?.shared_slots ?? []} /></TabsContent>
+              <TabsContent value="tasks" className="mt-4"><GroupTasks group={g} /></TabsContent>
+              <TabsContent value="notes" className="mt-4"><GroupNotes groupId={g.id} /></TabsContent>
+            </Tabs>
+          )}
           <Card>
             <CardHeader title="Members" description={g.is_member ? "Compatibility shown is with you." : "Compatibility shown is with you, if you join."} />
             <ul className="divide-y divide-border">

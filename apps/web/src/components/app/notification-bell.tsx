@@ -16,7 +16,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   session_cancelled: CalendarX,
 };
 
-export function NotificationBell({ className }: { className?: string }) {
+export function NotificationBell({ className, align = "end" }: { className?: string; align?: "start" | "end" }) {
   const { data } = useNotifications();
   const markRead = useMarkNotificationsRead();
   const [open, setOpen] = React.useState(false);
@@ -40,7 +40,7 @@ export function NotificationBell({ className }: { className?: string }) {
         )}
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={8}
+        <Popover.Content align={align} sideOffset={8} collisionPadding={12}
           className="z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface shadow-lg">
           <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
             <p className="text-sm font-semibold">Notifications</p>

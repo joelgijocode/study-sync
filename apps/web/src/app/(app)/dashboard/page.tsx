@@ -9,6 +9,7 @@ import { EmptyState, ErrorState } from "@/components/ui/states";
 import { ScorePill } from "@/features/matching/score";
 import { RequestActions } from "@/features/requests/request-actions";
 import { UpcomingSessions } from "@/features/sessions/sessions";
+import { DeadlinesCard } from "@/features/workspace/workspace";
 import { useDashboard, useMe } from "@/lib/api/hooks";
 import { hours, relativeTime } from "@/lib/format";
 
@@ -33,7 +34,7 @@ export default function DashboardPage() {
         <Stat label="Study groups" value={data?.groups.length} loading={isLoading} />
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card>
           <CardHeader title="Top matches" description="Your strongest fits right now."
             action={<Link href="/discover" className="inline-flex items-center gap-1 text-sm text-fg-subtle hover:text-fg">All <ArrowRight className="size-3.5" /></Link>} />
@@ -63,6 +64,7 @@ export default function DashboardPage() {
 
         <div className="space-y-6">
           <UpcomingSessions />
+          <DeadlinesCard />
           <Card>
             <CardHeader title="Study requests" action={data && data.incoming_requests.length > 0 ? <Badge tone="accent">{data.incoming_requests.length} new</Badge> : undefined} />
             {isLoading ? <ListSkeleton rows={2} /> : data!.incoming_requests.length === 0 ? (

@@ -198,7 +198,10 @@ def _quality(db: Session, g: StudyGroup, profiles: list[Profile]) -> GroupQualit
     engine = to_engine_many(db, profiles)
     catalog = load_catalog(db, {g.course_id})
     ev = GroupEvaluator(list(engine.values()), g.course_id, active_config(db), catalog=catalog)
-    q = ev.evaluate([str(p.id) for p in profiles])
+    return quality_out(ev.evaluate([str(p.id) for p in profiles]))
+
+
+def quality_out(q) -> GroupQualityOut:
     warnings = []
     if "no_shared_window" in q.violations:
         warnings.append("No time slot of an hour or more works for everyone yet.")

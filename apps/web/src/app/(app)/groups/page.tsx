@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, NativeSelect, Skeleton } from "@/components/ui/primitives";
 import { EmptyState, ErrorState } from "@/components/ui/states";
+import { AutoGroupDialog } from "@/features/groups/auto-group-dialog";
 import { CreateGroupDialog } from "@/features/groups/create-group-dialog";
 import { useGroups, useJoinGroup, useMe, type Group } from "@/lib/api/hooks";
 
@@ -20,7 +21,7 @@ export default function GroupsPage() {
 
   return (
     <>
-      <PageHeader title="Groups" description="Study groups of 3–5 in your courses." action={<CreateGroupDialog defaultCourseId={courseId} />} />
+      <PageHeader title="Groups" description="Study groups of 3–5 in your courses." action={<div className="flex gap-2"><AutoGroupDialog defaultCourseId={courseId} /><CreateGroupDialog defaultCourseId={courseId} /></div>} />
       <div className="mb-6 max-w-xs">
         <NativeSelect aria-label="Filter by course" value={courseId ?? ""} onChange={(e) => setCourseId(e.target.value || null)}>
           <option value="">All my courses</option>

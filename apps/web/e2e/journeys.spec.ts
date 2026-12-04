@@ -189,3 +189,64 @@ test("legal pages are linked, and an account can be deleted", async ({ page }) =
   await expect(page.getByText("Your account and data were deleted.")).toBeVisible();
   await page.waitForURL("**/sign-in");
 });
+
+test("group workspace: add and complete a task, post a note, see the deadline on the dashboard", async ({ page }) => {
+  const owner = await apiStudent("Tara Tasks");
+  const mate = await apiStudent("Nico Notes");
+  const group = (await owner.call("POST", "/groups", { course_id: "uw-cse-123", name: "E2E workspace crew", max_size: 4 })) as { id: string };
+  await mate.call("POST", `/groups/${group.id}/join`);
+
+  await signInAs(page, owner.email);
+  await page.waitForURL("**/dashboard");
+  await page.goto(`/groups/${group.id}`);
+  await page.getByRole("tab", { name: "Tasks" }).click();
+  await page.getByLabel("New task").fill("Finish HW 4 Q1–3");
+  const due = new Date(Date.now() + 2 * 86_400_000);
+  const p = (n: number) => String(n).padStart(2, "0");
+  await page.getByLabel("Due").fill(`${due.getFullYear()}-${p(due.getMonth() + 1)}-${p(due.getDate())}T17:00`);
+  await page.getByLabel("Assign to").selectOption({ label: "Nico Notes" });
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText("Finish HW 4 Q1–3")).toBeVisible();
+  await expect(page.getByText("1 open")).toBeVisible();
+
+  const inbox = (await mate.call("GET", "/notifications")) as { items: { kind: string }[] };
+  expect(inbox.items[0].kind).toBe("task_assigned");
+  const deadlines = (await mate.call("GET", "/me/deadlines")) as { title: string }[];
+  expect(deadlines.map((d) => d.title)).toEqual(["Finish HW 4 Q1–3"]);
+
+  await page.getByRole("checkbox", { name: "Complete: Finish HW 4 Q1–3" }).click();
+  await expect(page.getByText("0 open")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Notes" }).click();
+  await page.getByLabel("Title").fill("Exam 2 topics");
+  await page.getByLabel("Note", { exact: true }).fill("Recursion, linked lists, inheritance");
+  await page.getByRole("button", { name: "Post note" }).click();
+  await expect(page.getByText("Recursion, linked lists, inheritance")).toBeVisible();
+  await page.getByRole("button", { name: "Pin Exam 2 topics" }).click();
+  await expect(page.getByRole("button", { name: "Unpin Exam 2 topics" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Tasks" }).click();
+  await page.getByLabel("New task").fill("Book a study room");
+  await page.getByLabel("Due").fill(`${due.getFullYear()}-${p(due.getMonth() + 1)}-${p(due.getDate())}T12:00`);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: "Deadlines" })).toBeVisible();
+  await expect(page.getByText("Book a study room")).toBeVisible();
+});
+
+test("progress page and find-me-a-group", async ({ page }) => {
+  await onboardViaUi(page, uniqueEmail("progress"), "Pat Progress");
+  await page.getByRole("navigation", { name: "Main" }).first().getByRole("link", { name: "Progress" }).click();
+  await expect(page.getByRole("heading", { name: "Progress" })).toBeVisible();
+  await expect(page.getByText("Confidence by course")).toBeVisible();
+  await expect(page.getByText("No sessions yet")).toBeVisible();
+
+  await page.goto("/groups");
+  await page.getByRole("button", { name: "Find me a group" }).click();
+  await expect(page.getByText(/Your best group of \d, from \d+ classmates/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Pat Progress (you)")).toBeVisible();
+  await page.getByLabel("Group name").fill("E2E optimizer group");
+  await page.getByRole("button", { name: "Create and invite" }).click();
+  await expect(page.getByRole("heading", { name: "E2E optimizer group" })).toBeVisible();
+  await expect(page.getByText(/classmates? (was|were) invited/)).toBeVisible();
+});

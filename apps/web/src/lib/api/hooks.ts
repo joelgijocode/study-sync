@@ -255,3 +255,84 @@ export const useSessionFeedback = () =>
 export function useDeleteAccount() {
   return useMutation({ mutationFn: () => unwrap(api.DELETE("/api/v1/me")) });
 }
+
+// ---- Group workspace: tasks and notes ----
+export type Task = Schemas["TaskOut"];
+export type Note = Schemas["NoteOut"];
+
+function useWorkspaceMutation<TVars, TOut>(fn: (vars: TVars) => Promise<TOut>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["tasks"] });
+      qc.invalidateQueries({ queryKey: ["notes"] });
+      qc.invalidateQueries({ queryKey: ["deadlines"] });
+      qc.invalidateQueries({ queryKey: ["analytics"] });
+    },
+  });
+}
+
+export function useTasks(groupId: string) {
+  return useQuery({
+    queryKey: ["tasks", groupId],
+    queryFn: () => unwrap(api.GET("/api/v1/groups/{group_id}/tasks", { params: { path: { group_id: groupId } } })),
+  });
+}
+export const useCreateTask = () =>
+  useWorkspaceMutation(({ groupId, body }: { groupId: string; body: Schemas["TaskCreate"] }) =>
+    unwrap(api.POST("/api/v1/groups/{group_id}/tasks", { params: { path: { group_id: groupId } }, body })));
+export const useUpdateTask = () =>
+  useWorkspaceMutation(({ id, body }: { id: string; body: Schemas["TaskUpdate"] }) =>
+    unwrap(api.PATCH("/api/v1/tasks/{task_id}", { params: { path: { task_id: id } }, body })));
+export const useDeleteTask = () =>
+  useWorkspaceMutation((id: string) => unwrap(api.DELETE("/api/v1/tasks/{task_id}", { params: { path: { task_id: id } } })));
+
+export function useDeadlines() {
+  return useQuery({ queryKey: ["deadlines"], queryFn: () => unwrap(api.GET("/api/v1/me/deadlines")) });
+}
+
+export function useNotes(groupId: string) {
+  return useQuery({
+    queryKey: ["notes", groupId],
+    queryFn: () => unwrap(api.GET("/api/v1/groups/{group_id}/notes", { params: { path: { group_id: groupId } } })),
+  });
+}
+export const useCreateNote = () =>
+  useWorkspaceMutation(({ groupId, body }: { groupId: string; body: Schemas["NoteCreate"] }) =>
+    unwrap(api.POST("/api/v1/groups/{group_id}/notes", { params: { path: { group_id: groupId } }, body })));
+export const useUpdateNote = () =>
+  useWorkspaceMutation(({ id, body }: { id: string; body: Schemas["NoteUpdate"] }) =>
+    unwrap(api.PATCH("/api/v1/notes/{note_id}", { params: { path: { note_id: id } }, body })));
+export const useDeleteNote = () =>
+  useWorkspaceMutation((id: string) => unwrap(api.DELETE("/api/v1/notes/{note_id}", { params: { path: { note_id: id } } })));
+
+// ---- Analytics and auto-grouping ----
+export type Analytics = Schemas["AnalyticsOut"];
+export type AutoGroup = Schemas["AutoGroupOut"];
+
+export function useAnalytics() {
+  return useQuery({ queryKey: ["analytics"], queryFn: () => unwrap(api.GET("/api/v1/me/analytics")) });
+}
+
+export function useAutoGroup(courseId: string | null) {
+  return useQuery({
+    queryKey: ["auto-group", courseId],
+    queryFn: () => unwrap(api.GET("/api/v1/courses/{course_id}/auto-group", { params: { path: { course_id: courseId! } } })),
+    enabled: !!courseId,
+    staleTime: 0,
+  });
+}
+
+export function useCreateAutoGroup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ courseId, body }: { courseId: string; body: Schemas["AutoGroupCreate"] }) =>
+      unwrap(api.POST("/api/v1/courses/{course_id}/auto-group", { params: { path: { course_id: courseId } }, body })),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["groups"] });
+      qc.invalidateQueries({ queryKey: ["auto-group"] });
+      qc.invalidateQueries({ queryKey: keys.dashboard });
+    },
+  });
+}

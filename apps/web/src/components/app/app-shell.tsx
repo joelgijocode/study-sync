@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Compass, Inbox, LayoutDashboard, LogOut, Settings, Users } from "lucide-react";
+import { BarChart3, Compass, Inbox, LayoutDashboard, LogOut, Settings, Users } from "lucide-react";
 import { Logo } from "./logo";
 import { NotificationBell } from "./notification-bell";
 import { Avatar, Skeleton } from "@/components/ui/primitives";
@@ -17,6 +17,7 @@ const NAV = [
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/groups", label: "Groups", icon: Users },
   { href: "/requests", label: "Requests", icon: Inbox },
+  { href: "/progress", label: "Progress", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -47,7 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border bg-surface md:flex">
         <div className="flex h-14 items-center justify-between pl-5 pr-3">
           <Logo href="/dashboard" />
-          <NotificationBell />
+          <NotificationBell align="start" />
         </div>
         <nav className="flex-1 space-y-0.5 px-3 py-2" aria-label="Main">
           {NAV.map(({ href, label, icon: Icon }) => {
@@ -105,7 +106,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 sm:px-6 md:px-10 md:pb-12 md:pt-8">{children}</main>
 
       {/* Mobile tab bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Main">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Main">
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
