@@ -134,6 +134,10 @@ def propose_group(db: Session, me: Profile, course_id: str) -> AutoGroupOut:
     mine = next((g for g in result.groups if str(me.id) in g.member_ids), None)
     base.optimized_score = round(result.objective, 4)
     base.baseline_score = round(baseline.objective, 4)
+    base.course_groups = len(result.groups)
+    base.course_groups_workable = sum(1 for g in result.groups if not g.quality.violations)
+    base.baseline_groups = len(baseline.groups)
+    base.baseline_groups_workable = sum(1 for g in baseline.groups if not g.quality.violations)
     if mine is None:
         return base.model_copy(update={"message": "We couldn't place you in a strong group right now. "
                                                   "Try adding more free time to your schedule."})

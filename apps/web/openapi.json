@@ -4509,6 +4509,52 @@
             "title": "Baseline Score",
             "description": "Same objective for the naive top-matches baseline"
           },
+          "course_groups": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Groups",
+            "description": "Groups the optimizer formed across the course"
+          },
+          "course_groups_workable": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Groups Workable",
+            "description": "Of those, groups with a shared free slot and no blocked pairs"
+          },
+          "baseline_groups": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Groups"
+          },
+          "baseline_groups_workable": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Groups Workable"
+          },
           "message": {
             "anyOf": [
               {

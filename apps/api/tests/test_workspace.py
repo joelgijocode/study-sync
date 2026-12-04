@@ -119,6 +119,8 @@ def test_auto_group_proposal_and_creation(make_student):
     assert p["members"][0]["is_you"] and 3 <= len(p["members"]) <= 5
     assert p["quality"]["quality"] > 0 and p["optimized_score"] >= p["baseline_score"] - 1e-9
     assert all(m["compatibility_percent"] is not None for m in p["members"][1:])
+    assert 1 <= p["course_groups"] and 0 <= p["course_groups_workable"] <= p["course_groups"]
+    assert 0 <= p["baseline_groups_workable"] <= p["baseline_groups"]
     invitees = [m["profile"]["id"] for m in p["members"] if not m["is_you"]]
     outsider_id = next(str(o.id) for o in others if str(o.id) not in invitees) if len(invitees) < 5 else None
     if outsider_id:

@@ -102,6 +102,11 @@ class AutoGroupOut(BaseModel):
     optimized_score: float | None = Field(
         description="Mean group objective (quality minus size and conflict penalties) across the course partition")
     baseline_score: float | None = Field(description="Same objective for the naive top-matches baseline")
+    course_groups: int | None = Field(default=None, description="Groups the optimizer formed across the course")
+    course_groups_workable: int | None = Field(
+        default=None, description="Of those, groups with a shared free slot and no blocked pairs")
+    baseline_groups: int | None = None
+    baseline_groups_workable: int | None = None
     message: str | None = None
 
 

@@ -91,10 +91,11 @@ function Proposal({ courseId, onDone }: { courseId: string; onDone: () => void }
       {data.quality && data.quality.shared_slots.length > 0 && (
         <div><p className="mb-1.5 text-xs font-medium text-fg-muted">Everyone is free</p><SlotChips slots={data.quality.shared_slots} max={4} /></div>
       )}
-      {data.optimized_score != null && data.baseline_score != null && (
+      {data.course_groups != null && data.course_groups_workable != null && data.baseline_groups_workable != null && (
         <p className="text-xs text-fg-subtle">
-          Across the whole course, the optimizer scores {Math.round(data.optimized_score * 100)} vs{" "}
-          {Math.round(data.baseline_score * 100)} for simply grouping each student with their top matches.
+          Across {data.course_code}, StudySync formed {data.course_groups} {data.course_groups === 1 ? "group" : "groups"};{" "}
+          {data.course_groups_workable} of them have a time everyone is free. Grouping each student with their own top
+          matches would give {data.baseline_groups_workable} of {data.baseline_groups}.
         </p>
       )}
       <Field label="Group name" htmlFor="ag-name">

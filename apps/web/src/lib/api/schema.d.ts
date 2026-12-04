@@ -763,6 +763,20 @@ export interface components {
              * @description Same objective for the naive top-matches baseline
              */
             baseline_score: number | null;
+            /**
+             * Course Groups
+             * @description Groups the optimizer formed across the course
+             */
+            course_groups?: number | null;
+            /**
+             * Course Groups Workable
+             * @description Of those, groups with a shared free slot and no blocked pairs
+             */
+            course_groups_workable?: number | null;
+            /** Baseline Groups */
+            baseline_groups?: number | null;
+            /** Baseline Groups Workable */
+            baseline_groups_workable?: number | null;
             /** Message */
             message?: string | null;
         };
